@@ -53,6 +53,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private static final double kSimLoopPeriod = 0.005; // 5 ms
     private Notifier m_simNotifier = null;
     private double m_lastSimTime;
+    public Pose2d robotPose;
     
     //vision
     public static double kMaxSpeed = 12.0;
@@ -310,7 +311,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         var driveState = getState();
         Rotation2d visionHeading = getPigeon2().getRotation2d();
         Rotation2d rawHeading = driveState.RawHeading;
-        Pose2d robotPose = driveState.Pose;
+        robotPose = driveState.Pose;
 
         // Tell vision pose what our current orientation is MUST HAPPEN PERIODICALLY
         LimelightHelpers.SetRobotOrientation("limelight", m_poseEstimator.getEstimatedPosition().getRotation().getDegrees(), 0, 0, 0, 0, 0);

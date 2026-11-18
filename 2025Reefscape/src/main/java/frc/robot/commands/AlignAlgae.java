@@ -27,7 +27,7 @@ public class AlignAlgae extends Command {
 
   // Create a simple helper class to we can return two values from a method
   // nicely.
-  private static class PIDResult {
+  public static class PIDResult {
     public double speed;
     public boolean inRange;
 
