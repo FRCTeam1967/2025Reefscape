@@ -194,7 +194,7 @@ public final class Constants {
 
   public static class Vision {
     public static final double LIMELIGHT_HEIGHT_METERS = 0.095 + 1.034; // add
-    public static final double LIMELIGHT_PITCH_DEGREES = 43.0;
+    public static final double LIMELIGHT_PITCH_DEGREES = -43.0;
     public static final double LIMELIGHT_FORWARD_METERS = 0.4318 - 0.038; //add
     public static final double LIMELIGHT_RIGHT_METERS = 0.0254 + 0.203; //add
     public static final double ALGAE_RADIUS_METERS = 0.206375;

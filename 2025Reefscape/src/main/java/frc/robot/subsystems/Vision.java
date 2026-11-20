@@ -18,6 +18,7 @@ import frc.robot.LimelightHelpers.LimelightResults;
 import frc.robot.LimelightHelpers.LimelightTarget_Fiducial;
 import frc.robot.commands.AlignAlgae;
 import frc.robot.commands.AlignBranch;
+import frc.robot.commands.EstimateAlgaePose;
 
 public class Vision extends SubsystemBase {
   //https://readthedocs.org/projects/limelight/downloads/pdf/latest/
@@ -224,5 +225,7 @@ public class Vision extends SubsystemBase {
     DogLog.log("AlignAlgae/alignmentOffset", AlignAlgae.alignmentOffset);
     DogLog.log("AlignAlgae/forwardOffset", AlignAlgae.alignmentOffset);
     DogLog.log("AlignAlgae/appliedChassisSpeeds", AlignAlgae.alignmentSpeed);
+
+    DogLog.log("EstimateAlgae/algaePose", EstimateAlgaePose.algaePose);
   }
 }

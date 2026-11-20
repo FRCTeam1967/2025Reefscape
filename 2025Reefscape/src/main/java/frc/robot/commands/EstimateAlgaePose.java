@@ -29,7 +29,7 @@ public class EstimateAlgaePose extends Command {
   private final CommandSwerveDrivetrain drivetrain;
   private final Vision vision;
   private String limelightName = "limelight-front";
-  private Pose2d algaePose = new Pose2d();
+  public static Pose2d algaePose = new Pose2d();
   
   private SwerveRequest.ApplyRobotSpeeds request = new SwerveRequest.ApplyRobotSpeeds();
   
@@ -53,6 +53,19 @@ public class EstimateAlgaePose extends Command {
   // Called every time the scheduler runs while the command is scheduled.
   @Override
   public void execute() {
+    DogLog.log("EstimateAlgae/isRunning", true);
+    Pose2d robotPose = new Pose2d(0.0, 0.0, new Rotation2d(0.0));
+
+    if (!drivetrain.getState().Pose == null) {
+      robotPose = drivetrain.getState().Pose;
+    }
+    
+    DogLog.log("EstimateAlgae/robotPose", robotPose);
+
+    if (robotPose == null) {
+      return;
+    }
+
     if ((!(LimelightHelpers.getTV(limelightName) && LimelightHelpers.getDetectorClass(limelightName).equals("algae"))) && (drivetrain.robotPose != null)) {
       return;
     }
@@ -60,19 +73,40 @@ public class EstimateAlgaePose extends Command {
     double txDeg = LimelightHelpers.getTX(limelightName);
     double tyDeg = LimelightHelpers.getTY(limelightName);
 
+    if (!Double.isFinite(txDeg) || !Double.isFinite(tyDeg) || Math.abs(txDeg) >= 90.0 || Math.abs(tyDeg) >= 90.0) {
+      return;
+    }
+
+    DogLog.log("EstimateAlgae/offsetsNotNull", true);
+
     // angle from limelight looking straight forward (negative = looking down this many degrees)
     double totalPitch = (Constants.Vision.LIMELIGHT_PITCH_DEGREES - 90) + tyDeg;
 
     double pitchRad = Units.degreesToRadians(Constants.Vision.LIMELIGHT_PITCH_DEGREES);
-    double totalPitchRad = Units.degreesToRadians(Constants.Vision.LIMELIGHT_PITCH_DEGREES + tyDeg);
+    double totalPitchRad = pitchRad + Units.degreesToRadians(tyDeg);
+
+    if (totalPitchRad >= -0.01 || totalPitchRad <= -Math.PI / 2.0) {
+      return;
+    }
+
     double totalYawRad = Units.degreesToRadians(Constants.Vision.LIMELIGHT_YAW_DEGREES - txDeg);
     
     double heightDiff = Constants.Vision.LIMELIGHT_HEIGHT_METERS - Constants.Vision.ALGAE_RADIUS_METERS;
     double diffX = heightDiff / Math.tan(-totalPitchRad);
 
+    double cameraDepth = diffX * Math.cos(pitchRad) - heightDiff * Math.sin(pitchRad);
+    double diffY = -cameraDepth * Math.tan(Units.degreesToRadians(txDeg));
+
     //double cameraDepth = (Math.sqrt(Math.pow(diffX, 2) + Math.pow(heightDiff, 2))) * Math.cos(Units.degreesToRadians(tyDeg));
     //double diffY = diffX * Math.cos(pitchRad) - heightDiff * Math.sin(pitchRad);
-    double diffY = diffX * Math.tan(Units.degreesToRadians(-txDeg));
+    
+    DogLog.log("EstimateAlgae/calculationsDone", true);
+
+    if (!Double.isFinite(diffX) || !Double.isFinite(diffY)) {
+      return;
+    }
+
+    DogLog.log("EstimateAlgae/calculationsNotNull", true);
 
     Transform2d robotToCamera = new Transform2d(Constants.Vision.LIMELIGHT_FORWARD_METERS, 
                                                 -Constants.Vision.LIMELIGHT_RIGHT_METERS, 
@@ -85,19 +119,27 @@ public class EstimateAlgaePose extends Command {
 
     algaePose = drivetrain.robotPose.plus(robotToCamera).plus(cameraToAlgae);
     DogLog.log("EstimateAlgae/algaePose", algaePose);
+
+    double errorX = algaePose.getX() - robotPose.getX();
+    double errorY = algaePose.getY() - robotPose.getY();
     
-    double xVelocity = MathUtil.clamp(-algaePose.getX() * kP_translational, -maxSpeed, maxSpeed);
+    double xVelocity = MathUtil.clamp(errorX * kP_translational, -maxSpeed, maxSpeed);
     DogLog.log("EstimateAlgae/xVelocity: ", xVelocity);
 
-    double yVelocity = MathUtil.clamp(-algaePose.getY() * kP_translational, -maxSpeed, maxSpeed);
+    double yVelocity = MathUtil.clamp(errorY * kP_translational, -maxSpeed, maxSpeed);
     DogLog.log("EstimateAlgae/yVelocity: ", yVelocity);
 
-    double rotationalVelocity = MathUtil.clamp(algaePose.getRotation().getRadians() * kP_rotational, -maxAngularRate,
-        maxAngularRate);
+    double errorRot = 0.0;
+
+    if (Math.hypot(errorX, errorY) > 0.001) {
+      double targetHeading = Math.atan2(errorY, errorX);
+      errorRot = MathUtil.angleModulus(targetHeading - robotPose.getRotation().getRadians());
+    }
+
+    double rotationalVelocity = MathUtil.clamp(errorRot * kP_rotational, -maxAngularRate, maxAngularRate);
     DogLog.log("EstimateAlgae/rotationalVelocity", rotationalVelocity);
 
-    ChassisSpeeds alignmentSpeed = ChassisSpeeds.fromFieldRelativeSpeeds(xVelocity, yVelocity, rotationalVelocity,
-        drivetrain.robotPose.getRotation());
+    ChassisSpeeds alignmentSpeed = ChassisSpeeds.fromFieldRelativeSpeeds(xVelocity, yVelocity, rotationalVelocity, robotPose.getRotation());
     DogLog.log("EstimateAlgae/alignmentSpeed", alignmentSpeed);
 
     //drivetrain.setControl(request.withSpeeds(alignmentSpeed));
