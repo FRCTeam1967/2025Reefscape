@@ -54,9 +54,9 @@ public class EstimateAlgaePose extends Command {
   @Override
   public void execute() {
     DogLog.log("EstimateAlgae/isRunning", true);
-    Pose2d robotPose = new Pose2d(0.0, 0.0, new Rotation2d(0.0));
+    Pose2d robotPose = new Pose2d(); // = new Pose2d(2.0, 3.0, new Rotation2d(0.0));
 
-    if (!drivetrain.getState().Pose == null) {
+    if (!(drivetrain.getState().Pose == null)) {
       robotPose = drivetrain.getState().Pose;
     }
     
@@ -66,7 +66,7 @@ public class EstimateAlgaePose extends Command {
       return;
     }
 
-    if ((!(LimelightHelpers.getTV(limelightName) && LimelightHelpers.getDetectorClass(limelightName).equals("algae"))) && (drivetrain.robotPose != null)) {
+    if ((!(LimelightHelpers.getTV(limelightName) && LimelightHelpers.getDetectorClass(limelightName).equals("algae")))) {
       return;
     }
 
@@ -113,21 +113,22 @@ public class EstimateAlgaePose extends Command {
                                                 new Rotation2d(Units.degreesToRadians(Constants.Vision.LIMELIGHT_YAW_DEGREES)));
     
     Transform2d cameraToAlgae = new Transform2d(diffX, diffY, new Rotation2d(0.0));
+    DogLog.log("EstimateAlgae/cameraToAlgae", cameraToAlgae);
     
     // double algaeX = drivetrain.robotPose.getX() + diffX + Constants.Vision.LIMELIGHT_FORWARD_METERS;
     // double algaeY = drivetrain.robotPose.getY() + diffY + Constants.Vision.LIMELIGHT_FORWARD_METERS;
 
-    algaePose = drivetrain.robotPose.plus(robotToCamera).plus(cameraToAlgae);
+    algaePose = robotPose.plus(robotToCamera).plus(cameraToAlgae);
     DogLog.log("EstimateAlgae/algaePose", algaePose);
 
     double errorX = algaePose.getX() - robotPose.getX();
     double errorY = algaePose.getY() - robotPose.getY();
     
     double xVelocity = MathUtil.clamp(errorX * kP_translational, -maxSpeed, maxSpeed);
-    DogLog.log("EstimateAlgae/xVelocity: ", xVelocity);
+    DogLog.log("EstimateAlgae/xVelocity", xVelocity);
 
     double yVelocity = MathUtil.clamp(errorY * kP_translational, -maxSpeed, maxSpeed);
-    DogLog.log("EstimateAlgae/yVelocity: ", yVelocity);
+    DogLog.log("EstimateAlgae/yVelocity", yVelocity);
 
     double errorRot = 0.0;
 
