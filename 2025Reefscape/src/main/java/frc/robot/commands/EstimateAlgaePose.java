@@ -35,8 +35,8 @@ public class EstimateAlgaePose extends Command {
   
   private double maxSpeed = RobotContainer.MaxSpeed;
   private double maxAngularRate = RobotContainer.MaxAngularRate;
-  private final double kP_translational = 0.0;
-  private final double kP_rotational = 0.0;
+  private final double kP_translational = 0.5;
+  private final double kP_rotational = 1.2;
 
   /** Creates a new EstimateAlgaePose. */
   public EstimateAlgaePose(CommandSwerveDrivetrain drivetrain, Vision vision) {
@@ -136,6 +136,7 @@ public class EstimateAlgaePose extends Command {
       double targetHeading = Math.atan2(errorY, errorX);
       errorRot = MathUtil.angleModulus(targetHeading - robotPose.getRotation().getRadians());
     }
+    DogLog.log("EstimateAlgae/errorRot", errorRot);
 
     double rotationalVelocity = MathUtil.clamp(errorRot * kP_rotational, -maxAngularRate, maxAngularRate);
     DogLog.log("EstimateAlgae/rotationalVelocity", rotationalVelocity);
@@ -143,7 +144,7 @@ public class EstimateAlgaePose extends Command {
     ChassisSpeeds alignmentSpeed = ChassisSpeeds.fromFieldRelativeSpeeds(xVelocity, yVelocity, rotationalVelocity, robotPose.getRotation());
     DogLog.log("EstimateAlgae/alignmentSpeed", alignmentSpeed);
 
-    //drivetrain.setControl(request.withSpeeds(alignmentSpeed));
+    drivetrain.setControl(request.withSpeeds(alignmentSpeed));
   }
 
   // Called once the command ends or is interrupted.

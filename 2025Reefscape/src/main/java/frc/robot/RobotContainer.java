@@ -314,14 +314,14 @@ public class RobotContainer {
                 })
         );
 
-        //spin to get coral off
-        joystick.leftTrigger().whileTrue(new ParallelCommandGroup(new MoveElevator(elevator, Constants.Elevator.VISION_HEIGHT, algaeMechanism),
-            drivetrain.applyRequest(() -> drive.withVelocityX(-joystick.getLeftY() * MaxSpeed) // Drive forward with negative Y (forward)
-                .withVelocityY(-joystick.getLeftX() * MaxSpeed) // Drive left with negative X (left)
-                .withRotationalRate(-joystick.getRightX() * MaxAngularRate) // Drive counterclockwise with negative X (left)
-            ))); // Drive counterclockwise with negative X (left)}))))
+        // //spin to get coral off
+        // joystick.leftTrigger().whileTrue(new ParallelCommandGroup(new MoveElevator(elevator, Constants.Elevator.VISION_HEIGHT, algaeMechanism),
+        //     drivetrain.applyRequest(() -> drive.withVelocityX(-joystick.getLeftY() * MaxSpeed) // Drive forward with negative Y (forward)
+        //         .withVelocityY(-joystick.getLeftX() * MaxSpeed) // Drive left with negative X (left)
+        //         .withRotationalRate(-joystick.getRightX() * MaxAngularRate) // Drive counterclockwise with negative X (left)
+        //     ))); // Drive counterclockwise with negative X (left)}))))
                     
-        joystick.a().whileTrue(drivetrain.applyRequest(() -> brake));
+        // joystick.a().whileTrue(drivetrain.applyRequest(() -> brake));
         //joystick.b().whileTrue(drivetrain.applyRequest(() ->
             //point.withModuleDirection(new Rotation2d(-joystick.getLeftY(), -joystick.getLeftX()))
         //));
@@ -375,7 +375,12 @@ public class RobotContainer {
         //DISABLE VISION
         joystick.x().onTrue(new InstantCommand(() -> vision.disableVision(), vision));
 
-        // game piece detection
+        // no intake, drive towards algae with tx and ty
+        joystick.rightBumper().whileTrue(
+                new AlignAlgae(drivetrain, vision)
+        );
+
+        // running intake, drive towards algae with tx and ty
         joystick.rightTrigger().whileTrue(
             new ParallelCommandGroup(
                 new MoveAlgaePivot(algaeMechanism, Constants.Algae.PROCESSOR_HEIGHT),
@@ -387,28 +392,22 @@ public class RobotContainer {
             //.until(() -> intake.getIntakeCurrent() > 30.0)
         );
 
-        joystick.rightBumper().whileTrue(
-            //new ParallelCommandGroup(
-                // drivetrain.applyRequest(() -> drive
-                //     .withVelocityX(algae_range_proportional())
-                //     .withVelocityY(0) 
-                //     .withRotationalRate(0) 
-                // ),
-
-                new AlignAlgae(drivetrain, vision)
-
-                // new MoveAlgaePivot(algaeMechanism, Constants.Algae.PROCESSOR_HEIGHT),
-                // new RunAlgaeIntake(intake, Constants.Algae.ALGAE_DEFAULT_SPEED)
-            //)
-            //.until(() -> intake.getIntakeCurrent() > 30.0)
-        );
-
+        // no intake, use pose estimation to drive towards algae
         joystick.leftBumper().whileTrue(
             new EstimateAlgaePose(drivetrain, vision)
         );
+
+        // running intake, use pose estimation to drive towards algae
+        joystick.leftTrigger().whileTrue(
+            new ParallelCommandGroup(
+                new MoveAlgaePivot(algaeMechanism, Constants.Algae.PROCESSOR_HEIGHT),
+                new RunAlgaeIntake(intake, Constants.Algae.ALGAE_INTAKE_SPEED),
+                new EstimateAlgaePose(drivetrain, vision)
+            )
+        );
         
         //SCORE PROCESSOR
-        buttonBoxR.button(11).or(operatorController.R1()).or(operatorXbox.rightBumper()).whileTrue(new SequentialCommandGroup(
+        buttonBoxR.button(11).or(operatorController.R1()).or(operatorXbox.rightBumper()).or(joystick.y()).whileTrue(new SequentialCommandGroup(
             //new MoveElevator(elevator, Constants.Elevator.PROCESSOR_HEIGHT, algaeMechanism),
             new ParallelCommandGroup(
                 new MoveAlgaePivot(algaeMechanism, Constants.Algae.PROCESSOR_HEIGHT), 

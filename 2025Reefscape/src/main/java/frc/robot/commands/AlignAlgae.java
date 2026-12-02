@@ -99,9 +99,10 @@ public class AlignAlgae extends Command {
 
     var resultX = calculateAlignSpeed(forwardOffset, Constants.Vision.ALIGNMENT_X_KP, Constants.Vision.FORWARD_ALIGNMENT_THRESHOLD);
     var resultROT = calculateRotSpeed(alignmentOffset, Constants.Vision.ALIGNMENT_ROT_KP, Constants.Vision.ALIGNMENT_THRESHOLD); //rot kp -0.1
-    
 
     alignmentSpeed = new ChassisSpeeds(resultX.speed, 0.0, resultROT.speed);
+    DogLog.log("AlignAlgae/alignmentSpeed", alignmentSpeed);
+
     drivetrain.setControl(request.withSpeeds(alignmentSpeed));
     
 
